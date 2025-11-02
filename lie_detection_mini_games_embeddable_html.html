@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lie Detection Mini‑Games</title>
+  <style>
+    :root { --bg:#0f172a; --fg:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8; --card:#111827; --good:#22c55e; --bad:#ef4444; }
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial;background:var(--bg);color:var(--fg)}
+    header{padding:16px 20px;border-bottom:1px solid #1f2937;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    h1{font-size:20px;margin:0;font-weight:700}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{padding:8px 12px;border:1px solid #1f2937;background:#0b1220;color:var(--fg);border-radius:999px;cursor:pointer;font-size:14px}
+    .tab.active{background:var(--accent);color:#001018;border-color:transparent}
+    main{padding:20px;max-width:1000px;margin:auto}
+    .card{background:var(--card);border:1px solid #1f2937;border-radius:16px;padding:16px;box-shadow:0 10px 20px rgba(0,0,0,.25)}
+    h2{font-size:18px;margin:0 0 8px}
+    p{color:var(--muted);margin:8px 0}
+    button, input[type="number"], input[type="text"], select{background:#0b1220;border:1px solid #1f2937;color:var(--fg);padding:8px 10px;border-radius:10px}
+    button{cursor:pointer}
+    .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .grid{display:grid;gap:12px}
+    .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+    canvas{background:#06101f;border-radius:12px;border:1px solid #1f2937;max-width:100%;height:auto}
+    .pill{padding:4px 8px;border-radius:999px;background:#0b1220;border:1px solid #1f2937;color:var(--muted);font-size:12px}
+    .kpi{display:flex;gap:8px;flex-wrap:wrap}
+    .kpi div{background:#0b1220;border:1px solid #1f2937;border-radius:12px;padding:8px 10px}
+    .muted{color:var(--muted)}
+    .good{color:var(--good)} .bad{color:var(--bad)}
+    @media (max-width:800px){.grid-2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lie Detection Mini‑Games</h1>
+    <div class="tabs">
+      <button class="tab active" data-tab="cit">CIT Reaction‑Time Demo</button>
+      <button class="tab" data-tab="sdt">Polygraph Threshold Simulator</button>
+      <button class="tab" data-tab="about">Embed & Notes</button>
+    </div>
+  </header>
+  <main>
+    <!-- CIT -->
+    <section id="cit" class="card">
+      <h2>Concealed Information Test (CIT) – Reaction‑Time Demo</h2>
+      <p>This classroom toy mimics the Concealed Information Test: if a word is <em>personally salient</em> (the "probe"), your responses might be slower. In real life, CIT needs physiology (EDA, pulse). Here we only log keypress times. It <span class="bad">cannot</span> tell who is lying; it just shows group‑level logic.</p>
+      <div class="grid grid-2">
+        <div>
+          <div class="row"><label>Pick a secret item:</label>
+            <select id="secret">
+              <option value="Ring">Ring</option>
+              <option value="Wallet">Wallet</option>
+              <option value="Watch">Watch</option>
+              <option value="Key">Key</option>
+              <option value="USB">USB</option>
+            </select>
+            <button id="arm">Arm</button>
+          </div>
+          <p class="muted">Press <span class="pill mono">J</span> when the word appears. 5 practice + 30 trials.</p>
+          <div class="row"><button id="startCIT" disabled>Start</button><button id="resetCIT">Reset</button></div>
+          <div class="kpi">
+            <div>Trial: <span id="trialNum">0</span>/35</div>
+            <div>Current word: <span id="stimNow">—</span></div>
+            <div>RT (ms): <span id="rtNow">—</span></div>
+          </div>
+          <div style="margin-top:10px" class="mono">Log:<br><pre id="log" style="white-space:pre-wrap;max-height:220px;overflow:auto;margin:0"></pre></div>
+        </div>
+        <div>
+          <div class="grid">
+            <canvas id="citChart" width="480" height="260"></canvas>
+            <div class="row">
+              <button id="analyze">Analyze</button>
+              <span class="muted">Shows mean RTs for probe vs. irrelevants. Expect noisy data.</span>
+            </div>
+            <div class="kpi">
+              <div>Probe mean RT: <span id="probeMean">—</span></div>
+              <div>Irrelevant mean RT: <span id="irrMean">—</span></div>
+              <div>Δ (probe−irr): <span id="delta">—</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SDT Polygraph -->
+    <section id="sdt" class="card" style="display:none">
+      <h2>"Polygraph" Threshold Simulator (Signal Detection)</h2>
+      <p>Polygraphs measure arousal (not lies). This simulator shows how <em>base rates</em> and your chosen threshold drive false positives. Two overlapping distributions represent "innocent" and "guilty" people’s arousal scores.</p>
+      <div class="grid grid-2">
+        <div>
+          <div class="grid">
+            <label>Base rate of guilt (0–100%) <input type="range" id="base" min="0" max="100" value="10"/></label>
+            <label>Threshold (criterion) <input type="range" id="thr" min="0" max="100" value="60"/></label>
+            <label>Separation (d′ approx) <input type="range" id="sep" min="0" max="50" value="25"/></label>
+            <canvas id="sdtChart" width="480" height="260"></canvas>
+            <div class="kpi">
+              <div>TPR (sensitivity): <span id="tpr">—</span></div>
+              <div>FPR: <span id="fpr">—</span></div>
+              <div>PPV ("positive" truly guilty): <span id="ppv">—</span></div>
+              <div>NPV: <span id="npv">—</span></div>
+            </div>
+            <div class="row">
+              <span class="pill">Green = "call it deception"</span>
+              <span class="pill">Red = false alarms</span>
+            </div>
+            <pre class="mono" id="confusion"></pre>
+          </div>
+        </div>
+        <div>
+          <ol>
+            <li>Drag <strong>Base rate</strong> down to ~1–5%. Watch PPV collapse even with a decent TPR.</li>
+            <li>Move <strong>Threshold</strong>: lower → more hits but many false alarms; higher → fewer false alarms but many misses.</li>
+            <li>Change <strong>Separation</strong>: small overlap → test is weak; large → test is stronger (rare in the wild).</li>
+          </ol>
+          <p class="muted">Takeaway: When "guilty" is rare, most positives are innocent unless specificity is extreme. That’s why "lie detectors" are notorious for false positives in screening.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="card" style="display:none">
+      <h2>Embed & Notes</h2>
+      <p>Drop this single HTML file into any static host (GitHub Pages, Netlify, Glitch) or in Google Sites use: <em>Insert → Embed → Embed code</em> and paste the raw HTML.</p>
+      <ul>
+        <li>No server needed. Data stays in the browser (localStorage only for the CIT log).</li>
+        <li>Educational use only. This demonstrates <em>concepts</em>, not lie detection.</li>
+        <li>Credit: built with vanilla JS + &lt;canvas&gt; for easy portability.</li>
+      </ul>
+      <p class="muted">If your instructor wants accessibility notes: buttons are keyboard‑focusable; chart outputs also shown as numeric KPIs and a confusion matrix.</p>
+    </section>
+  </main>
+
+<script>
+// --- Tab logic ---
+const tabs = document.querySelectorAll('.tab');
+const sections = {cit: document.getElementById('cit'), sdt: document.getElementById('sdt'), about: document.getElementById('about')};
+tabs.forEach(btn=>btn.addEventListener('click',()=>{tabs.forEach(b=>b.classList.remove('active'));btn.classList.add('active');Object.values(sections).forEach(s=>s.style.display='none');sections[btn.dataset.tab].style.display='block'}));
+
+// --- CIT Demo ---
+const secretSel = document.getElementById('secret');
+const armBtn = document.getElementById('arm');
+const startBtn = document.getElementById('startCIT');
+const resetBtn = document.getElementById('resetCIT');
+const trialNum = document.getElementById('trialNum');
+const stimNow = document.getElementById('stimNow');
+const rtNow = document.getElementById('rtNow');
+const logEl = document.getElementById('log');
+const analyzeBtn = document.getElementById('analyze');
+const probeMeanEl = document.getElementById('probeMean');
+const irrMeanEl = document.getElementById('irrMean');
+const deltaEl = document.getElementById('delta');
+const citCanvas = document.getElementById('citChart');
+const cctx = citCanvas.getContext('2d');
+let armed=false, secret='Ring', schedule=[], idx=0, showing=false, showTime=0, data=[];
+
+armBtn.onclick=()=>{ secret = secretSel.value; armed=true; startBtn.disabled=false; addLog(`Secret armed as PROBE: ${secret}`); };
+resetBtn.onclick=()=>{ armed=false; startBtn.disabled=true; schedule=[]; idx=0; showing=false; showTime=0; data=[]; trialNum.textContent='0'; stimNow.textContent='—'; rtNow.textContent='—'; logEl.textContent=''; clearCitChart(); localStorage.removeItem('citLog'); };
+
+function addLog(s){ logEl.textContent += s+"\n"; logEl.scrollTop = logEl.scrollHeight; const cache = (localStorage.getItem('citLog')||'') + s+"\n"; localStorage.setItem('citLog', cache); }
+
+function buildSchedule(){
+  const irrelevants = ['Wallet','Watch','Key','USB','Ring'].filter(w=>w!==secret);
+  const practice = ['XXXX','ZZZZ','TTTT','PPPP','QQQQ'];
+  const trials = [];
+  // 6 blocks of 5 words (1 probe + 4 irrelevants), random order per block
+  for(let b=0;b<6;b++){
+    const block=[secret,...irrelevants];
+    trials.push(...shuffle(block));
+  }
+  return practice.concat(trials);
+}
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+startBtn.onclick=()=>{ if(!armed) return; schedule = buildSchedule(); idx=0; data=[]; addLog('--- Starting CIT ---'); nextTrial(); };
+
+function nextTrial(){ if(idx>=schedule.length){ addLog('Done. Click Analyze.'); return; } showing=true; const word=schedule[idx]; stimNow.textContent=word; trialNum.textContent = (idx+1).toString(); rtNow.textContent='—'; showTime = performance.now(); setTimeout(()=>{ // show for RT capture window
+  // Wait for key
+}, 10); }
+
+window.addEventListener('keydown', e=>{ if(!showing) return; if(e.key.toLowerCase()==='j'){ const rt = Math.round(performance.now()-showTime); showing=false; rtNow.textContent=rt; const w = schedule[idx]; const type = (w===secret)?'probe': (w==='XXXX'||w==='ZZZZ'||w==='TTTT'||w==='PPPP'||w==='QQQQ')?'practice':'irrelevant'; data.push({trial:idx+1,word:w,type,rt}); addLog(`${String(idx+1).padStart(2,'0')}  ${w.padEnd(8)}  ${type.padEnd(9)}  ${rt} ms`); idx++; setTimeout(nextTrial, 400); } });
+
+function mean(xs){ return xs.length? xs.reduce((a,b)=>a+b,0)/xs.length : NaN; }
+function clearCitChart(){ cctx.clearRect(0,0,citCanvas.width,citCanvas.height); cctx.fillStyle='#0b1220'; cctx.fillRect(0,0,citCanvas.width,citCanvas.height); }
+clearCitChart();
+
+analyzeBtn.onclick=()=>{
+  const probe = data.filter(d=>d.type==='probe').map(d=>d.rt);
+  const irr = data.filter(d=>d.type==='irrelevant').map(d=>d.rt);
+  const mProbe = Math.round(mean(probe));
+  const mIrr = Math.round(mean(irr));
+  probeMeanEl.textContent = isNaN(mProbe)?'—':mProbe+' ms';
+  irrMeanEl.textContent = isNaN(mIrr)?'—':mIrr+' ms';
+  deltaEl.textContent = (isNaN(mProbe)||isNaN(mIrr))?'—':(mProbe-mIrr)+' ms';
+  // Bar chart
+  clearCitChart();
+  const labels=['Probe','Irrelevants'];
+  const vals=[mProbe||0,mIrr||0];
+  const max=Math.max(600, ...vals)+50;
+  const W=citCanvas.width,H=citCanvas.height, pad=40;
+  // axes
+  cctx.strokeStyle='#1f2937'; cctx.beginPath(); cctx.moveTo(pad,10); cctx.lineTo(pad,H-pad); cctx.lineTo(W-10,H-pad); cctx.stroke();
+  // bars
+  const bw=120; const gap=60; let x=pad+60; vals.forEach((v,i)=>{ const h=(H-pad-20)*(v/max); const y=(H-pad)-h; cctx.fillStyle= i===0? '#f59e0b' : '#60a5fa'; cctx.fillRect(x,y,bw,h); cctx.fillStyle='#cbd5e1'; cctx.fillText(labels[i], x+bw/2-24, H-pad+14); cctx.fillText((isNaN(v)?'—':v+' ms'), x+bw/2-28, y-6); x+=bw+gap; });
+};
+
+// --- SDT Polygraph Simulator ---
+const base = document.getElementById('base');
+const thr = document.getElementById('thr');
+const sep = document.getElementById('sep');
+const sdtCanvas = document.getElementById('sdtChart');
+const sctx = sdtCanvas.getContext('2d');
+const tprEl=document.getElementById('tpr');
+const fprEl=document.getElementById('fpr');
+const ppvEl=document.getElementById('ppv');
+const npvEl=document.getElementById('npv');
+const confusion=document.getElementById('confusion');
+
+function pdfNormal(x,mu,s){ return (1/(s*Math.sqrt(2*Math.PI)))*Math.exp(-0.5*((x-mu)/s)**2); }
+function cdfNormal(x,mu,s){ return 0.5*(1+erf((x-mu)/(s*Math.sqrt(2)))); }
+function erf(z){ // numerical approximation
+  const t=1/(1+0.5*Math.abs(z));
+  const a= t*Math.exp(-z*z -1.26551223 + t*(1.00002368 + t*(0.37409196 + t*(0.09678418 + t*(-0.18628806 + t*(0.27886807 + t*(-1.13520398 + t*(1.48851587 + t*(-0.82215223 + t*0.17087277)))))))));
+  return z>=0 ? 1-a : a-1;
+}
+
+function redrawSDT(){
+  const P = +base.value/100; // prevalence
+  const muI=40, muG=40+ +sep.value; const s=12; // overlap via separation
+  const c = +thr.value; // criterion
+  // Metrics
+  const TPR = 1 - cdfNormal(c, muG, s); // hit rate
+  const FPR = 1 - cdfNormal(c, muI, s); // false alarm rate
+  const TNR = 1 - FPR, FNR = 1 - TPR;
+  const PPV = (TPR*P)/((TPR*P) + (FPR*(1-P)));
+  const NPV = (TNR*(1-P))/((TNR*(1-P)) + (FNR*P));
+  // Draw
+  const W=sdtCanvas.width,H=sdtCanvas.height; sctx.clearRect(0,0,W,H); sctx.fillStyle='#0b1220'; sctx.fillRect(0,0,W,H);
+  // axes
+  const pad=38; sctx.strokeStyle='#1f2937'; sctx.beginPath(); sctx.moveTo(pad,10); sctx.lineTo(pad,H-pad); sctx.lineTo(W-10,H-pad); sctx.stroke();
+  // x scale 0..100
+  function x2px(x){ return pad + (W-pad-20)*(x/100); }
+  function y2px(y){ return (H-pad) - y; }
+  // plot normals
+  sctx.fillStyle='#334155';
+  for(let x=0;x<=100;x+=0.5){
+    const yI=pdfNormal(x,muI,s)*1800; const yG=pdfNormal(x,muG,s)*1800;
+    sctx.fillRect(x2px(x), y2px(yI), 1, 1);
+    sctx.fillStyle='#1d4ed8'; sctx.fillRect(x2px(x), y2px(yG), 1, 1); sctx.fillStyle='#334155';
+  }
+  // shade decision region (>= c)
+  sctx.fillStyle='rgba(34,197,94,0.25)'; sctx.fillRect(x2px(c),10, W-20 - x2px(c), H-pad-10);
+  // threshold line
+  sctx.strokeStyle='#22c55e'; sctx.beginPath(); sctx.moveTo(x2px(c),10); sctx.lineTo(x2px(c),H-pad); sctx.stroke();
+  // labels
+  sctx.fillStyle='#cbd5e1'; sctx.fillText('Arousal score →', W-160, H-16);
+  sctx.fillText('← Lower', pad, H-16); sctx.fillText('Higher →', W-92, H-16);
+  // KPIs
+  function pct(x){ return isFinite(x)? Math.round(x*100)+'%':'—'; }
+  tprEl.textContent=pct(TPR); fprEl.textContent=pct(FPR); ppvEl.textContent=pct(PPV); npvEl.textContent=pct(NPV);
+  // Confusion matrix for N=1000
+  const N=1000; const G=Math.round(N*P); const I=N-G;
+  const TP=Math.round(G*TPR), FN=G-TP; const FP=Math.round(I*FPR), TN=I-FP;
+  confusion.textContent = `Population N=1000 (base rate ${Math.round(P*100)}%)\n`+
+    `\n             Called +    Called -\n`+
+    `Guilty     ${String(TP).padStart(5)}       ${String(FN).padStart(5)}\n`+
+    `Innocent   ${String(FP).padStart(5)}       ${String(TN).padStart(5)}\n`+
+    `\nFalse positive share of + calls: ${pct(FP/(FP+TP))}`;
+}
+[base,thr,sep].forEach(el=>el.addEventListener('input',redrawSDT));
+redrawSDT();
+</script>
+</body>
+</html>
